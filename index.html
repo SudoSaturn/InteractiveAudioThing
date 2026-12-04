@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Audio Guide</title>
+  <style>
+    @font-face {
+      font-family: "Newsreader";
+      font-style: normal;
+      font-weight: 400 500;
+      font-display: swap;
+      src: url("assets/fonts/newsreader-latin-ext.woff2") format("woff2");
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+
+    @font-face {
+      font-family: "Newsreader";
+      font-style: normal;
+      font-weight: 400 500;
+      font-display: swap;
+      src: url("assets/fonts/newsreader-latin.woff2") format("woff2");
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+
+    :root {
+      --bg: #11100f;
+      --bg-press: #1a1816;
+      --rule: rgba(242, 239, 233, 0.1);
+      --text: #f2efe9;
+      --text-muted: #8a847a;
+      --active-bg: #f2efe9;
+      --active-text: #11100f;
+      --active-muted: #635e56;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      touch-action: manipulation;
+    }
+
+    .fullscreen-btn {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 10;
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--rule);
+      border-radius: 2px;
+      background: var(--bg);
+      color: var(--text-muted);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      opacity: 0.45;
+      transition: opacity 0.2s ease, color 0.2s ease;
+    }
+
+    .fullscreen-btn:hover,
+    .fullscreen-btn:active {
+      opacity: 1;
+      color: var(--text);
+    }
+
+    :fullscreen .fullscreen-btn,
+    :-webkit-full-screen .fullscreen-btn {
+      display: none;
+    }
+
+    .grid {
+      width: 100%;
+      height: 100dvh;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--rule);
+    }
+
+    @media (max-width: 640px) and (orientation: portrait) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .lang-item {
+      position: relative;
+      border: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: clamp(24px, 4vw, 56px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      transition:
+        background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        color 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .lang-item:focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: -4px;
+    }
+
+    .lang-item:active {
+      background: var(--bg-press);
+    }
+
+    .lang-item.active {
+      background: var(--active-bg);
+      color: var(--active-text);
+    }
+
+    .lang-item.active:active {
+      background: var(--active-bg);
+    }
+
+    .lang-labels {
+      transition: opacity 0.28s ease;
+    }
+
+    body.is-playing .lang-item:not(.active) .lang-labels {
+      opacity: 0.42;
+    }
+
+    .lang-native {
+      display: block;
+      font-family: "Newsreader", Georgia, "Times New Roman", serif;
+      font-size: clamp(2.5rem, 5.2vw, 4.5rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .lang-english {
+      display: block;
+      margin-top: 10px;
+      font-size: clamp(0.95rem, 1.35vw, 1.15rem);
+      font-weight: 400;
+      letter-spacing: 0.02em;
+      color: var(--text-muted);
+      transition: color 0.28s ease;
+    }
+
+    .lang-item.active .lang-english {
+      color: var(--active-muted);
+    }
+  </style>
+</head>
+<body>
+  <button class="fullscreen-btn" id="fullscreenBtn" type="button" aria-label="Enter fullscreen" title="Fullscreen">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="15 3 21 3 21 9" />
+      <polyline points="9 21 3 21 3 15" />
+      <line x1="21" y1="3" x2="14" y2="10" />
+      <line x1="3" y1="21" x2="10" y2="14" />
+    </svg>
+  </button>
+
+  <main class="grid" id="languageGrid" aria-label="Language selection"></main>
+
+  <audio id="player" preload="none"></audio>
+
+  <script>
+    (function () {
+      const FALLBACK_FILES = [
+        "Catalan.m4a",
+        "English.m4a",
+        "Hebrew.m4a",
+        "Spanish.m4a"
+      ];
+
+      const NATIVE_NAMES = {
+        catalan: { native: "Català", dir: "ltr" },
+        english: { native: "English", dir: "ltr" },
+        hebrew: { native: "עברית", dir: "rtl" },
+        spanish: { native: "Español", dir: "ltr" },
+        french: { native: "Français", dir: "ltr" },
+        german: { native: "Deutsch", dir: "ltr" },
+        italian: { native: "Italiano", dir: "ltr" },
+        portuguese: { native: "Português", dir: "ltr" },
+        arabic: { native: "العربية", dir: "rtl" }
+      };
+
+      const grid = document.getElementById("languageGrid");
+      const player = document.getElementById("player");
+      const fullscreenBtn = document.getElementById("fullscreenBtn");
+
+      let activeItem = null;
+
+      window.addEventListener("contextmenu", (e) => e.preventDefault());
+
+      function requestAppFullscreen() {
+        if (document.fullscreenElement || document.webkitFullscreenElement) return;
+        const el = document.documentElement;
+        try {
+          if (el.requestFullscreen) {
+            el.requestFullscreen().catch(() => {});
+          } else if (el.webkitRequestFullscreen) {
+            el.webkitRequestFullscreen();
+          }
+        } catch (_) {}
+      }
+
+      fullscreenBtn.addEventListener("click", requestAppFullscreen);
+
+      function formatLanguage(filename) {
+        const base = filename.replace(/\.[^/.]+$/, "");
+        const key = base.trim().toLowerCase();
+        const meta = NATIVE_NAMES[key];
+        return {
+          filename,
+          english: base,
+          native: meta ? meta.native : base,
+          dir: meta ? meta.dir : "ltr"
+        };
+      }
+
+      function clearActiveState() {
+        document.body.classList.remove("is-playing");
+        if (activeItem) {
+          activeItem.classList.remove("active");
+          activeItem.setAttribute("aria-pressed", "false");
+        }
+        activeItem = null;
+      }
+
+      function playLanguage(item, lang) {
+        requestAppFullscreen();
+
+        player.pause();
+        player.currentTime = 0;
+
+        if (activeItem && activeItem !== item) {
+          activeItem.classList.remove("active");
+          activeItem.setAttribute("aria-pressed", "false");
+        }
+
+        activeItem = item;
+        item.classList.add("active");
+        item.setAttribute("aria-pressed", "true");
+        document.body.classList.add("is-playing");
+
+        player.src = "audio/" + encodeURIComponent(lang.filename);
+        player.load();
+        player.play().catch(() => {
+          clearActiveState();
+        });
+      }
+
+      player.addEventListener("ended", () => {
+        player.currentTime = 0;
+        clearActiveState();
+      });
+
+      function renderLanguages(files) {
+        grid.innerHTML = "";
+        files.forEach((filename) => {
+          const lang = formatLanguage(filename);
+          const item = document.createElement("button");
+          item.type = "button";
+          item.className = "lang-item";
+          item.setAttribute("aria-label", `Play ${lang.english}`);
+          item.setAttribute("aria-pressed", "false");
+
+          item.innerHTML = `
+            <span class="lang-labels" dir="${lang.dir}">
+              <span class="lang-native">${lang.native}</span>
+              ${lang.native !== lang.english ? `<span class="lang-english">${lang.english}</span>` : ""}
+            </span>
+          `;
+
+          item.addEventListener("click", () => playLanguage(item, lang));
+          grid.appendChild(item);
+        });
+      }
+
+      async function init() {
+        let files = FALLBACK_FILES;
+        if (window.location.protocol !== "file:") {
+          try {
+            const res = await fetch("/api/languages", { cache: "no-store" });
+            if (res.ok) {
+              const data = await res.json();
+              if (Array.isArray(data) && data.length > 0) {
+                files = data;
+              }
+            }
+          } catch (_) {}
+        }
+        renderLanguages(files);
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
